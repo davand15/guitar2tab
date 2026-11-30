@@ -1,0 +1,107 @@
+name: build-installers
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GT2TAB_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.1.0-dev' }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Dipendenze di build
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r packaging/requirements-build.txt "pyinstaller>=6.6,<7"
+          pip install --no-deps basic-pitch==0.4.0
+      - name: Test pipeline (sorgente)
+        run: |
+          python tools/synth.py synth
+          python tools/evaluate.py synth/synth_lick.wav synth/synth_lick.truth.json basic_pitch
+      - name: PyInstaller
+        run: pyinstaller packaging/gt2tab.spec --noconfirm
+      - name: Test dell'app impacchettata
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\gt2tab\gt2tab.exe -ArgumentList "synth\synth_lick.wav","--out","smoke" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { exit 1 }
+          if (!(Test-Path smoke\synth_lick.tab.txt)) { exit 1 }
+          Get-Content smoke\synth_lick.tab.txt
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gt2tab-windows
+          path: dist/*.exe
+      - name: Release (solo sui tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
+
+  # macOS Intel compatibile con Mojave 10.14:
+  # - Python ufficiale python.org (supporta 10.9+), non quello del runner
+  # - librerie scelte da pip SOLO tra quelle compilate per <= 10.14
+  # - controllo finale di ogni binario dell'app (minos <= 10.14)
+  macos-mojave:
+    runs-on: macos-15-intel
+    env:
+      PY: /Library/Frameworks/Python.framework/Versions/3.9/bin/python3.9
+      MACOSX_DEPLOYMENT_TARGET: "10.14"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python 3.9 da python.org
+        run: |
+          curl -fsSLO https://www.python.org/ftp/python/3.9.13/python-3.9.13-macos11.pkg
+          sudo installer -pkg python-3.9.13-macos11.pkg -target /
+          $PY --version
+      - name: Dipendenze compatibili con macOS 10.14
+        run: |
+          $PY -m pip install --upgrade pip wheel
+          $PY -m pip install "pyinstaller>=6.6,<7"
+          mkdir -p wheels
+          $PY -m pip wheel --no-deps -w wheels pretty_midi mir_eval basic-pitch==0.4.0
+          $PY -m pip install --target site --platform macosx_10_14_x86_64 --python-version 3.9 \
+              --implementation cp --only-binary=:all: --find-links wheels -r packaging/requirements-build.txt
+          $PY -m pip install --target site --no-deps --find-links wheels basic-pitch==0.4.0
+          ls site
+      - name: Test pipeline (sorgente)
+        run: |
+          export PYTHONPATH=$PWD/site
+          $PY tools/synth.py synth
+          $PY tools/evaluate.py synth/synth_lick.wav synth/synth_lick.truth.json basic_pitch
+      - name: PyInstaller
+        run: PYTHONPATH=$PWD/site $PY -m PyInstaller packaging/gt2tab.spec --noconfirm
+      - name: Controllo compatibilità Mojave
+        run: $PY packaging/check_macos_min.py dist/gt2tab.app 10.14
+      - name: Test dell'app impacchettata
+        run: |
+          dist/gt2tab.app/Contents/MacOS/gt2tab synth/synth_lick.wav --out smoke
+          cat smoke/synth_lick.tab.txt
+      - name: DMG
+        run: |
+          mkdir -p dmg && cp -R dist/gt2tab.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname gt2tab -srcfolder dmg -ov -format UDZO "dist/gt2tab-${GT2TAB_VERSION}-macos-intel.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gt2tab-macos-intel
+          path: dist/*.dmg
+      - name: Release (solo sui tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.dmg

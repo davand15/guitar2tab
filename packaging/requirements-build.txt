@@ -1,0 +1,12 @@
+# Solo per COSTRUIRE l'installer (lo fa GitHub Actions). L'utente finale non installa nulla.
+# basic-pitch si installa a parte con --no-deps (evita TensorFlow/CoreML):
+# il modello gira con onnxruntime.
+numpy<2
+scipy
+soundfile
+librosa
+scikit-learn
+resampy<0.4.3
+pretty_midi
+mir_eval
+onnxruntime

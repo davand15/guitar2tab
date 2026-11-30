@@ -1,0 +1,17 @@
+# Core (sufficienti per il backend fallback + pYIN integrato)
+numpy>=1.24
+scipy>=1.10
+# ffmpeg deve essere nel PATH (decodifica audio)
+
+# Backend note polifoniche (consigliato). Usa Python 3.10/3.11 in un venv:
+# le dipendenze ML di basic-pitch spesso non sono ancora disponibili per 3.13.
+basic-pitch
+
+# Tracker f0 alternativo per bending/vibrato (opzionale, --tracker crepe)
+torch
+torchcrepe
+
+# Utili per il lavoro successivo
+librosa
+pyguitarpro      # export .gp5 (prossimo passo)
+matplotlib
