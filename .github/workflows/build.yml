@@ -13,6 +13,26 @@ env:
   GT2TAB_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.1.0-dev' }}
 
 jobs:
+  ui-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dipendenze
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-tk xvfb imagemagick fonts-dejavu > /dev/null
+          python3 -m pip install --break-system-packages -q "numpy<2" scipy
+      - name: Screenshot interfaccia
+        run: |
+          python3 tools/synth.py synth
+          export GT2TAB_DEMO=$PWD/synth/synth_lick.wav GT2TAB_DEMO_DONE=/tmp/done
+          xvfb-run -s "-screen 0 1180x780x24" bash -c '
+            python3 app.py & P=$!
+            for i in $(seq 1 120); do [ -f /tmp/done ] && break; sleep 1; done
+            sleep 1; import -window root /tmp/ui.png; kill $P' || true
+          convert /tmp/ui.png -resize 1180x /tmp/ui.jpg
+          echo "===UI-BEGIN==="; base64 -w0 /tmp/ui.jpg; echo; echo "===UI-END==="
+
   windows:
     runs-on: windows-latest
     steps:

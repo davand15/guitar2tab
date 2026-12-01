@@ -9,7 +9,8 @@ from .musicxml import to_musicxml, estimate_tempo
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Trascrizione chitarra DI -> tablatura")
+    from . import __version__
+    ap = argparse.ArgumentParser(description=f"gt2tab {__version__}: trascrizione chitarra DI -> tablatura")
     ap.add_argument("audio")
     ap.add_argument("--tuning", nargs="+", default=["E2", "A2", "D3", "G3", "B3", "E4"],
                     help="dalla corda più grave alla più acuta")

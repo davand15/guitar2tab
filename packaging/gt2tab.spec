@@ -4,7 +4,7 @@ import sys
 from PyInstaller.utils.hooks import collect_all
 
 ROOT = SPECPATH + "/.."
-datas, binaries, hidden = [], [], ["gt2tab.gui", "gt2tab.__main__"]
+datas, binaries, hidden = [], [], ["gt2tab.gui", "gt2tab.__main__", "gt2tab.pipeline", "gt2tab.musicxml", "gt2tab.export", "gt2tab.tabview"]
 for pkg in ("basic_pitch", "librosa", "resampy", "soundfile", "pretty_midi", "mir_eval",
             "onnxruntime", "sklearn", "numba", "llvmlite", "scipy"):
     try:
@@ -25,5 +25,5 @@ coll = COLLECT(exe, a.binaries, a.datas, name="gt2tab", upx=False)
 
 if sys.platform == "darwin":
     app = BUNDLE(coll, name="gt2tab.app", bundle_identifier="com.davand.gt2tab",
-                 info_plist={"NSHighResolutionCapable": True, "CFBundleShortVersionString": "0.1.0",
+                 info_plist={"NSHighResolutionCapable": True, "CFBundleShortVersionString": "0.2.0",
                              "LSMinimumSystemVersion": "10.14"})

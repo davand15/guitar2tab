@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gt2tab import Guitar, transcribe  # noqa: E402
+from gt2tab.fretboard import Guitar  # noqa: E402
+from gt2tab.pipeline import transcribe  # noqa: E402
 from gt2tab.export import ascii_tab  # noqa: E402
 
 
