@@ -17,24 +17,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Dipendenze
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq python3-tk xvfb imagemagick fonts-dejavu > /dev/null
-          python3 -m pip install --break-system-packages -q "numpy<2" scipy
-      - name: Diagnostica
+          sudo apt-get install -y -qq xvfb imagemagick fonts-dejavu tk > /dev/null
+          python -m pip install -q "numpy<2" scipy
+      - name: Test pipeline
         run: |
-          python3 -c "import numpy,scipy,sys;print(sys.version,numpy.__version__,scipy.__version__)"
-          python3 tools/synth.py synth
-          python3 tools/diag.py synth/synth_lick.wav
-          python3 -m pip install --break-system-packages -q "numpy>=2"
-          python3 -c "import numpy;print('numpy',numpy.__version__)"
-          python3 tools/diag.py synth/synth_lick.wav
+          python tools/synth.py synth
+          python tools/evaluate.py synth/synth_lick.wav synth/synth_lick.truth.json fallback | grep -E "P=|Tecniche"
       - name: Screenshot interfaccia
         run: |
           export GT2TAB_DEMO=$PWD/synth/synth_lick.wav GT2TAB_DEMO_DONE=/tmp/done
           xvfb-run -s "-screen 0 1180x780x24" bash -c '
-            python3 app.py & P=$!
+            python app.py & P=$!
             for i in $(seq 1 120); do [ -f /tmp/done ] && break; sleep 1; done
             sleep 1; import -window root /tmp/ui.png; kill $P' || true
           convert /tmp/ui.png -resize 1180x /tmp/ui.jpg
