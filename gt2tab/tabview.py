@@ -69,9 +69,6 @@ def render(cv, data, width):
         for k, ch in enumerate("TAB"):
             cv.create_text(left + 12, ytop + staff_h / 2 + (k - 1) * 17, text=ch,
                            font=(SANS, 13, "bold"), fill=INK)
-        for s in range(ns):
-            cv.create_text(left + 34, ytop + (ns - 1 - s) * gap, text=g.string_label(s),
-                           font=(SANS, 7), fill=SOFT, anchor="e")
         for c in range(bars_here + 1):
             x = left + 28 + c * bar_w
             cv.create_line(x, ytop, x, ytop + staff_h, fill=INK, width=2 if (c == bars_here and r == n_rows - 1) else 1)
