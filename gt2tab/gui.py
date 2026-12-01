@@ -11,6 +11,11 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 from . import __version__
+try:
+    from ._build import BUILD
+except Exception:
+    BUILD = "locale"
+VERSION_TXT = f"v{__version__} · build {BUILD}"
 from .tabview import render, SANS, MONO
 
 BG, PANEL, CARD, BORDER = "#101217", "#171a21", "#1f232c", "#2b303b"
@@ -67,7 +72,7 @@ class FlatButton(tk.Label):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f"gt2tab {__version__}")
+        self.title(f"gt2tab {VERSION_TXT}")
         self.geometry("1180x780")
         self.minsize(960, 620)
         self.configure(bg=BG)
@@ -117,7 +122,7 @@ class App(tk.Tk):
         logo.pack(side="left")
         self._label(logo, "gt2tab", 22, TEXT, True).pack(side="left")
         self._label(logo, "  chitarra → tablatura", 13, MUTED).pack(side="left", pady=(6, 0))
-        self._label(head, f"v{__version__}", 10, MUTED).pack(side="right")
+        self._label(head, VERSION_TXT, 10, MUTED).pack(side="right")
 
         body = tk.Frame(self, bg=BG)
         body.pack(fill="both", expand=True, padx=22, pady=(0, 18))

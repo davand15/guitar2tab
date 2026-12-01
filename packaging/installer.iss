@@ -1,7 +1,7 @@
 ; Installer Windows (Inno Setup). Nessun privilegio admin richiesto.
 #define AppVersion GetEnv("GT2TAB_VERSION")
 #if AppVersion == ""
-  #define AppVersion "0.2.0"
+  #define AppVersion "dev"
 #endif
 
 [Setup]
