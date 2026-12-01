@@ -213,7 +213,12 @@ def transcribe_fallback(ana, guitar, mono_rel_thr=0.5, picked_thr=0.5):
         X = stft_mag(seg, n_fft, n_fft // 4, center=False).mean(axis=0)
         mp = multipitch(X, sr, n_fft, lo, hi)
         if not mp:
-            continue
+            # picchi poco netti (es. bending in corso): si usa pYIN se è sicuro
+            tt0, mm0 = ana.pitch.slice(t0, min(t1, t0 + 0.3))
+            ok = np.isfinite(mm0)
+            if len(mm0) == 0 or ok.mean() < 0.6:
+                continue
+            mp = [(int(round(np.median(mm0[ok][:max(3, ok.sum() // 4)]))), 1.0)]
         pitches = [p for p, _ in mp]
         # fine nota: decadimento di 30 dB o prossimo onset
         mseg = (rms_t >= t0) & (rms_t < t1)

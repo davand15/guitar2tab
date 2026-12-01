@@ -5,6 +5,7 @@ from pathlib import Path
 from .fretboard import Guitar
 from .pipeline import transcribe
 from .export import ascii_tab, to_json, write_midi
+from .musicxml import to_musicxml, estimate_tempo
 
 
 def main():
@@ -17,6 +18,7 @@ def main():
     ap.add_argument("--backend", choices=["auto", "basic_pitch", "fallback"], default="auto")
     ap.add_argument("--tracker", choices=["pyin", "crepe"], default="pyin")
     ap.add_argument("--channel", type=int, default=None, help="usa solo questo canale (0/1)")
+    ap.add_argument("--bpm", type=float, default=None, help="tempo (default: stimato)")
     ap.add_argument("--out", default="out")
     a = ap.parse_args()
 
@@ -29,8 +31,10 @@ def main():
     (out / f"{stem}.tab.txt").write_text(tab, encoding="utf-8")
     (out / f"{stem}.json").write_text(to_json(r["notes"], g, dict(source=str(a.audio), backend=r["backend"])), encoding="utf-8")
     write_midi(out / f"{stem}.mid", r["notes"], g)
+    bpm = a.bpm or estimate_tempo(r["analysis"])
+    (out / f"{stem}.musicxml").write_text(to_musicxml(r["events"], g, bpm, title=stem), encoding="utf-8")
     print(tab)
-    print(f"\nScritti: {out}/{stem}.tab.txt  .json  .mid")
+    print(f"\nScritti: {out}/{stem}.tab.txt  .musicxml  .json  .mid   (tempo {bpm:.0f} BPM)")
 
 
 if __name__ == "__main__":

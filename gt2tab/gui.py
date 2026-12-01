@@ -11,6 +11,7 @@ from tkinter import ttk, filedialog, messagebox
 from .fretboard import Guitar
 from .pipeline import transcribe
 from .export import ascii_tab, to_json, write_midi
+from .musicxml import to_musicxml, estimate_tempo
 
 PRESETS = {
     "Standard (E A D G B E)": "E2 A2 D3 G3 B3 E4",
@@ -63,15 +64,20 @@ class App(tk.Tk):
         self.channel = tk.StringVar(value="mix")
         ttk.Combobox(top, textvariable=self.channel, values=["mix", "0 (sinistro)", "1 (destro)"],
                      width=12, state="readonly").grid(row=2, column=1, sticky="w")
+        ttk.Label(top, text="BPM").grid(row=2, column=5, sticky="e")
+        self.bpm = tk.StringVar(value="")
+        ttk.Entry(top, textvariable=self.bpm, width=6).grid(row=2, column=6, sticky="w", padx=4)
+        ttk.Label(top, text="(vuoto = automatico)").grid(row=2, column=7, sticky="w")
         ttk.Button(top, text="Cartella output…", command=self.pick_out).grid(row=2, column=2, sticky="w", padx=6)
         self.lbl_out = ttk.Label(top, text=str(self.outdir))
-        self.lbl_out.grid(row=2, column=3, columnspan=3, sticky="w")
+        self.lbl_out.grid(row=3, column=0, columnspan=6, sticky="w", pady=(4, 0))
 
         bar = ttk.Frame(self, padding=(8, 0))
         bar.pack(fill="x")
         self.btn = ttk.Button(bar, text="Trascrivi", command=self.run)
         self.btn.pack(side="left")
         ttk.Button(bar, text="Apri cartella output", command=lambda: open_folder(self.outdir)).pack(side="left", padx=6)
+        ttk.Button(bar, text="Apri spartito", command=self.open_score).pack(side="left")
         self.prog = ttk.Progressbar(bar, mode="indeterminate", length=200)
         self.prog.pack(side="left", padx=10)
 
@@ -80,6 +86,14 @@ class App(tk.Tk):
 
     def log(self, s):
         self.after(0, lambda: (self.txt.insert("end", s + "\n"), self.txt.see("end")))
+
+    def open_score(self):
+        """Apre l'ultimo .musicxml con il programma associato (MuseScore/Guitar Pro)."""
+        xs = sorted(self.outdir.glob("*.musicxml"), key=lambda p: p.stat().st_mtime) if self.outdir.exists() else []
+        if not xs:
+            messagebox.showinfo("gt2tab", "Nessuno spartito ancora: premi Trascrivi.")
+            return
+        open_folder(xs[-1])
 
     def pick(self):
         f = filedialog.askopenfilenames(title="Clip DI", filetypes=[("Audio", "*.wav *.aif *.aiff *.flac"), ("Tutti", "*.*")])
@@ -103,12 +117,17 @@ class App(tk.Tk):
             messagebox.showerror("Accordatura", str(e))
             return
         ch = None if self.channel.get() == "mix" else int(self.channel.get()[0])
+        try:
+            bpm = float(self.bpm.get().replace(",", ".")) if self.bpm.get().strip() else None
+        except ValueError:
+            messagebox.showerror("BPM", "BPM non valido")
+            return
         self.btn.config(state="disabled")
         self.prog.start(12)
         self.txt.delete("1.0", "end")
-        threading.Thread(target=self._work, args=(list(self.files), g, ch), daemon=True).start()
+        threading.Thread(target=self._work, args=(list(self.files), g, ch, bpm), daemon=True).start()
 
-    def _work(self, files, g, ch):
+    def _work(self, files, g, ch, bpm):
         try:
             self.outdir.mkdir(parents=True, exist_ok=True)
             for f in files:
@@ -120,6 +139,10 @@ class App(tk.Tk):
                 (self.outdir / f"{stem}.json").write_text(
                     to_json(r["notes"], g, dict(source=str(f), backend=r["backend"])), encoding="utf-8")
                 write_midi(self.outdir / f"{stem}.mid", r["notes"], g)
+                b = bpm or estimate_tempo(r["analysis"])
+                (self.outdir / f"{stem}.musicxml").write_text(
+                    to_musicxml(r["events"], g, b, title=stem), encoding="utf-8")
+                self.log(f"Tempo: {b:.0f} BPM  ->  {stem}.musicxml (apri con MuseScore o Guitar Pro)")
                 self.log(tab + "\n")
             self.log(f"Fatto. File in {self.outdir}")
         except Exception:

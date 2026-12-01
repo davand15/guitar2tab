@@ -27,7 +27,8 @@ python -m gt2tab clip.wav --tuning D2 A2 D3 G3 B3 E4 --capo 0 --out out/
 #   --tracker pyin|crepe                  (f0 per bending/vibrato)
 #   --channel 0|1                         (se la registrazione è stereo DI/processato)
 ```
-Output: `.tab.txt` (ASCII), `.json` (tutte le note con corda/tasto/tecniche: formato
+Output: `.musicxml` (spartito pentagramma + TAB con ritmo e tecniche: si apre in
+MuseScore — gratuito, su macOS 10.14 fino alla 4.5 — o Guitar Pro), `.tab.txt` (ASCII), `.json` (tutte le note con corda/tasto/tecniche: formato
 di scambio per il port C++), `.mid` (un canale MIDI per corda, pitch bend ±12 st per bending/vibrato).
 
 ## Pipeline
@@ -49,7 +50,9 @@ di scambio per il port C++), `.mid` (un canale MIDI per corda, pitch bend ±12 s
    5 tasti, costi per spostamento della mano (scontati col tempo disponibile), posizione,
    inversioni di corda, corde che stanno ancora suonando; vincoli duri: legato/slide sulla
    stessa corda, niente bending/vibrato su corda a vuoto. Pesi in `DEFAULT_W`.
-7. **export.py** — tab ASCII, JSON, MIDI.
+7. **export.py** — tab ASCII, JSON, MIDI. **musicxml.py** — tempo stimato
+   dall'autocorrelazione degli onset (o `--bpm`), quantizzazione a sedicesimi in 4/4,
+   legature di valore sulle stanghette, bend/release/pre-bend, H/P, slide, vibrato.
 
 ## Test
 ```bash
